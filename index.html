@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PriceHunter">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="AI-Powered Price Drop Alerts for Amazon, Flipkart & 50+ sites">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<link rel="icon" href="icons/icon-192x192.png">
+<title>PriceHunter Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0b; --bg2:#111114; --bg3:#18181c; --border:#2a2a30;
+  --accent:#f97316; --accent2:#fb923c; --glow:rgba(249,115,22,0.2);
+  --green:#22c55e; --red:#ef4444; --blue:#3b82f6; --yellow:#eab308;
+  --text:#f1f0ee; --muted:#6b6b7a; --muted2:#9999a8; --card:#14141a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h: 64px;
+  --tab-h: 60px;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar { display:none; }
+
+/* ── SPLASH SCREEN ── */
+#splash {
+  position:fixed; inset:0; z-index:9999;
+  background:var(--bg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:20px;
+  transition: opacity 0.5s ease;
+}
+#splash.hide { opacity:0; pointer-events:none; }
+.splash-icon {
+  width:100px; height:100px;
+  background:var(--accent);
+  border-radius:28px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:3rem;
+  box-shadow:0 0 60px var(--glow);
+  animation: splashPulse 1.5s ease infinite;
+}
+@keyframes splashPulse { 0%,100%{transform:scale(1);box-shadow:0 0 40px var(--glow);} 50%{transform:scale(1.05);box-shadow:0 0 80px rgba(249,115,22,0.4);} }
+.splash-name { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; letter-spacing:-0.03em; }
+.splash-name span { color:var(--accent); }
+.splash-tag { font-size:.82rem; color:var(--muted2); }
+.splash-loader { width:160px; height:3px; background:var(--bg3); border-radius:2px; overflow:hidden; margin-top:10px; }
+.splash-progress { height:100%; background:var(--accent); border-radius:2px; animation:load 1.8s ease forwards; }
+@keyframes load { from{width:0} to{width:100%} }
+
+/* ── APP SHELL ── */
+#app { height:100vh; display:flex; flex-direction:column; }
+
+/* ── TOP NAV ── */
+.topnav {
+  height:calc(var(--nav-h) + var(--safe-top));
+  padding-top:var(--safe-top);
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding-left:16px; padding-right:16px;
+  flex-shrink:0;
+  position:relative; z-index:10;
+}
+.topnav-logo { display:flex; align-items:center; gap:9px; font-family:'Syne',sans-serif; font-size:1.05rem; font-weight:800; }
+.logo-icon { width:32px; height:32px; background:var(--accent); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.topnav-logo span { color:var(--accent); }
+.topnav-right { display:flex; align-items:center; gap:8px; }
+.icon-btn { width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:var(--bg3); color:var(--muted2); display:flex; align-items:center; justify-content:center; font-size:1rem; cursor:pointer; position:relative; transition:all .15s; }
+.icon-btn:active { transform:scale(0.93); background:var(--bg); }
+.notif-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+
+/* ── SCROLL AREA ── */
+.scroll-area {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+  padding-bottom:calc(var(--tab-h) + var(--safe-bottom) + 16px);
+}
+
+/* ── BOTTOM TAB BAR ── */
+.tabbar {
+  height:calc(var(--tab-h) + var(--safe-bottom));
+  padding-bottom:var(--safe-bottom);
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  display:flex; align-items:flex-start;
+  padding-top:6px;
+  flex-shrink:0;
+  position:relative; z-index:10;
+}
+.tab-item {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  gap:3px; cursor:pointer; padding:4px 0;
+  color:var(--muted); font-size:.62rem; font-weight:600;
+  text-transform:uppercase; letter-spacing:.04em;
+  transition:all .15s;
+}
+.tab-item .tab-icon { font-size:1.3rem; transition:transform .2s; }
+.tab-item.active { color:var(--accent); }
+.tab-item.active .tab-icon { transform:scale(1.15); }
+.tab-item:active .tab-icon { transform:scale(0.9); }
+.tab-badge {
+  position:absolute; top:2px; right:calc(50% - 22px);
+  background:var(--accent); color:#000;
+  width:16px; height:16px; border-radius:50%;
+  font-size:.55rem; font-weight:800;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ── SCREENS ── */
+.screen { display:none; padding:0; }
+.screen.active { display:block; }
+
+/* ── HOME SCREEN ── */
+.home-hero {
+  background:linear-gradient(180deg, rgba(249,115,22,0.1) 0%, transparent 100%);
+  padding:20px 16px 16px;
+  border-bottom:1px solid var(--border);
+}
+.hero-greeting { font-size:.82rem; color:var(--muted2); margin-bottom:4px; }
+.hero-title { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; line-height:1.2; margin-bottom:14px; }
+.hero-title span { color:var(--accent); }
+
+/* STATS CARDS SCROLL */
+.stats-scroll { display:flex; gap:10px; overflow-x:auto; padding:0 16px 4px; margin-bottom:4px; }
+.stats-scroll::-webkit-scrollbar { display:none; }
+.stat-chip {
+  flex-shrink:0; background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:14px 16px; min-width:130px;
+}
+.stat-chip-label { font-size:.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; font-weight:600; margin-bottom:6px; }
+.stat-chip-val { font-family:'Space Mono',monospace; font-size:1.4rem; font-weight:700; color:var(--text); line-height:1; }
+.stat-chip-val .a { color:var(--accent); }
+.stat-chip-delta { font-size:.68rem; color:var(--green); margin-top:4px; }
+
+/* SECTION HEADER */
+.sec-hdr { display:flex; align-items:center; justify-content:space-between; padding:16px 16px 8px; }
+.sec-hdr-title { font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700; }
+.sec-hdr-link { font-size:.78rem; color:var(--accent); font-weight:600; cursor:pointer; }
+
+/* ALERT CARDS */
+.alert-cards { display:flex; flex-direction:column; gap:0; }
+.alert-card {
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer; transition:background .15s;
+  position:relative;
+}
+.alert-card:active { background:var(--bg3); }
+.alert-card-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+.ic-drop { background:rgba(34,197,94,.12); }
+.ic-target { background:rgba(249,115,22,.12); }
+.ic-rise { background:rgba(239,68,68,.12); }
+.alert-card-body { flex:1; min-width:0; }
+.alert-card-name { font-size:.83rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.alert-card-sub { font-size:.72rem; color:var(--muted2); margin-top:2px; }
+.alert-card-right { text-align:right; flex-shrink:0; }
+.alert-price { font-family:'Space Mono',monospace; font-size:.88rem; font-weight:700; color:var(--accent); }
+.alert-time { font-size:.65rem; color:var(--muted); margin-top:2px; }
+.alert-unread { width:8px; height:8px; border-radius:50%; background:var(--accent); position:absolute; right:14px; top:14px; }
+
+/* AI BANNER */
+.ai-banner {
+  margin:12px 16px;
+  padding:14px 16px;
+  background:linear-gradient(135deg, rgba(249,115,22,0.12), rgba(251,146,60,0.06));
+  border:1px solid rgba(249,115,22,0.25);
+  border-radius:14px;
+  display:flex; align-items:center; gap:12px;
+  cursor:pointer;
+}
+.ai-banner:active { opacity:.85; }
+.ai-banner-icon { font-size:1.8rem; }
+.ai-banner-title { font-family:'Syne',sans-serif; font-size:.9rem; font-weight:700; color:var(--text); }
+.ai-banner-sub { font-size:.75rem; color:var(--muted2); margin-top:2px; }
+.ai-banner-arrow { margin-left:auto; color:var(--accent); font-size:1.1rem; flex-shrink:0; }
+
+/* PRODUCT CARDS */
+.product-cards { display:flex; flex-direction:column; gap:0; }
+.product-card {
+  display:flex; align-items:center; gap:12px;
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer; transition:background .15s;
+}
+.product-card:active { background:var(--bg3); }
+.product-card:last-child { border-bottom:none; }
+.product-emoji { width:44px; height:44px; border-radius:12px; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; }
+.product-info { flex:1; min-width:0; }
+.product-name { font-size:.83rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.product-site { font-size:.68rem; color:var(--muted); margin-top:1px; }
+.product-prices { text-align:right; flex-shrink:0; }
+.product-current { font-family:'Space Mono',monospace; font-size:.9rem; font-weight:700; color:var(--text); }
+.product-change { font-size:.7rem; font-weight:600; margin-top:2px; padding:2px 6px; border-radius:5px; display:inline-block; }
+.ch-down { color:var(--green); background:rgba(34,197,94,.1); }
+.ch-up { color:var(--red); background:rgba(239,68,68,.1); }
+.ch-same { color:var(--muted); }
+
+/* AI score pill */
+.ai-pill { display:flex; align-items:center; gap:5px; margin-top:3px; }
+.ai-pill-bar { width:36px; height:3px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+.ai-pill-fill { height:100%; border-radius:2px; }
+.ap-h { background:var(--green); } .ap-m { background:var(--yellow); } .ap-l { background:var(--red); }
+.ai-pill-num { font-size:.65rem; color:var(--muted2); }
+
+/* ── SEARCH SCREEN ── */
+.search-bar-wrap { padding:12px 16px; background:var(--bg2); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+.search-bar { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:12px; }
+.search-bar input { background:none; border:none; outline:none; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.9rem; width:100%; }
+.search-bar input::placeholder { color:var(--muted); }
+
+.filter-scroll { display:flex; gap:8px; overflow-x:auto; padding:10px 16px; border-bottom:1px solid var(--border); }
+.filter-scroll::-webkit-scrollbar { display:none; }
+.filter-chip { flex-shrink:0; padding:6px 14px; border-radius:100px; border:1px solid var(--border); background:var(--bg3); color:var(--muted2); font-size:.75rem; font-weight:600; cursor:pointer; transition:all .15s; white-space:nowrap; }
+.filter-chip.active { border-color:var(--accent); background:rgba(249,115,22,.1); color:var(--accent); }
+.filter-chip:active { transform:scale(0.95); }
+
+/* ── AI ADVISOR SCREEN ── */
+.ai-header { padding:16px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,rgba(249,115,22,.08),transparent); }
+.ai-header-title { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:800; margin-bottom:4px; }
+.ai-header-sub { font-size:.78rem; color:var(--muted2); }
+.ai-suggestions { display:flex; gap:8px; overflow-x:auto; padding:10px 16px; border-bottom:1px solid var(--border); }
+.ai-suggestions::-webkit-scrollbar { display:none; }
+.sug-chip { flex-shrink:0; padding:7px 13px; background:var(--bg3); border:1px solid var(--border); border-radius:100px; font-size:.75rem; color:var(--muted2); cursor:pointer; transition:all .15s; white-space:nowrap; }
+.sug-chip:active { background:rgba(249,115,22,.1); border-color:var(--accent); color:var(--accent); transform:scale(0.95); }
+.ai-messages { height:calc(100vh - var(--nav-h) - var(--tab-h) - var(--safe-top) - var(--safe-bottom) - 180px); overflow-y:auto; padding:12px 16px; display:flex; flex-direction:column; gap:10px; -webkit-overflow-scrolling:touch; }
+.ai-msg { display:flex; gap:8px; align-items:flex-end; }
+.ai-msg.user { flex-direction:row-reverse; }
+.ai-av { width:28px; height:28px; border-radius:8px; background:rgba(249,115,22,.2); border:1px solid rgba(249,115,22,.3); display:flex; align-items:center; justify-content:center; font-size:.85rem; flex-shrink:0; }
+.ai-bubble { max-width:82%; padding:10px 13px; border-radius:14px; font-size:.82rem; line-height:1.55; }
+.ai-msg:not(.user) .ai-bubble { background:var(--bg3); border:1px solid var(--border); border-bottom-left-radius:4px; }
+.ai-msg.user .ai-bubble { background:var(--accent); color:#000; font-weight:500; border-bottom-right-radius:4px; }
+.ai-input-row { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; background:var(--bg2); padding-bottom:calc(10px + var(--safe-bottom)); }
+.ai-input { flex:1; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:24px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.88rem; outline:none; }
+.ai-input::placeholder { color:var(--muted); }
+.ai-send { width:40px; height:40px; background:var(--accent); border:none; border-radius:50%; color:#000; cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; }
+.ai-send:active { transform:scale(0.9); }
+.ai-send:disabled { opacity:.5; }
+.typing-dots span { display:inline-block; animation:tdot 1.2s infinite; font-size:1rem; }
+.typing-dots span:nth-child(2) { animation-delay:.2s; }
+.typing-dots span:nth-child(3) { animation-delay:.4s; }
+@keyframes tdot { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+.insight-chip { display:flex; align-items:center; gap:7px; margin-top:8px; padding:7px 10px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.2); border-radius:8px; font-size:.76rem; color:#86efac; }
+
+/* ── ALERTS SCREEN ── */
+/* reuse alert-card styles */
+
+/* ── PROFILE / SETTINGS ── */
+.profile-hero { padding:24px 16px 16px; text-align:center; border-bottom:1px solid var(--border); background:linear-gradient(180deg,rgba(249,115,22,.06),transparent); }
+.profile-avatar { width:72px; height:72px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; color:#000; margin:0 auto 12px; box-shadow:0 0 30px var(--glow); }
+.profile-name { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:800; }
+.profile-plan { display:inline-block; margin-top:6px; padding:3px 12px; background:rgba(249,115,22,.1); border:1px solid rgba(249,115,22,.2); border-radius:100px; font-size:.72rem; color:var(--accent); font-weight:600; }
+.settings-section { padding:16px 16px 0; }
+.settings-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); font-weight:700; margin-bottom:10px; }
+.settings-list { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:16px; }
+.setting-item { display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .15s; }
+.setting-item:last-child { border-bottom:none; }
+.setting-item:active { background:var(--bg3); }
+.setting-icon { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.si-orange { background:rgba(249,115,22,.12); }
+.si-green { background:rgba(34,197,94,.12); }
+.si-blue { background:rgba(59,130,246,.12); }
+.si-purple { background:rgba(168,85,247,.12); }
+.setting-text { flex:1; }
+.setting-name { font-size:.85rem; font-weight:600; color:var(--text); }
+.setting-sub { font-size:.72rem; color:var(--muted2); margin-top:1px; }
+.setting-arrow { color:var(--muted); font-size:.8rem; }
+.toggle { width:44px; height:26px; border-radius:13px; background:var(--green); position:relative; cursor:pointer; flex-shrink:0; transition:background .2s; }
+.toggle::after { content:''; position:absolute; width:20px; height:20px; border-radius:50%; background:#fff; top:3px; right:3px; transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.3); }
+.toggle.off { background:var(--bg3); border:1px solid var(--border); }
+.toggle.off::after { transform:translateX(-18px); }
+
+/* ── ADD PRODUCT MODAL ── */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100; display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:opacity .25s; }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal-sheet { background:var(--bg2); border-radius:24px 24px 0 0; width:100%; max-width:600px; padding-bottom:var(--safe-bottom); transform:translateY(100%); transition:transform .3s cubic-bezier(.32,.72,0,1); max-height:90vh; overflow-y:auto; }
+.modal-overlay.open .modal-sheet { transform:translateY(0); }
+.modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:12px auto 0; }
+.modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px 12px; border-bottom:1px solid var(--border); }
+.modal-title { font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; }
+.modal-x { background:var(--bg3); border:none; color:var(--muted2); width:30px; height:30px; border-radius:50%; font-size:.9rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.modal-body { padding:16px 20px; }
+.form-group { margin-bottom:14px; }
+.form-label { display:block; font-size:.72rem; font-weight:700; color:var(--muted2); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+.form-input, .form-select { width:100%; padding:12px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:12px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.9rem; outline:none; transition:border-color .2s; appearance:none; -webkit-appearance:none; }
+.form-input:focus, .form-select:focus { border-color:var(--accent); }
+.form-input::placeholder { color:var(--muted); }
+.notif-row { display:flex; gap:8px; margin-bottom:14px; }
+.notif-opt { flex:1; padding:10px 6px; border-radius:10px; border:1px solid var(--border); background:var(--bg3); color:var(--muted2); font-size:.75rem; font-weight:600; cursor:pointer; text-align:center; transition:all .15s; }
+.notif-opt.sel-email { border-color:var(--blue); background:rgba(59,130,246,.1); color:#93c5fd; }
+.notif-opt.sel-wa { border-color:#25d366; background:rgba(37,211,102,.1); color:#4ade80; }
+.notif-opt.sel-both { border-color:var(--accent); background:rgba(249,115,22,.1); color:var(--accent); }
+.modal-btn { width:100%; padding:14px; background:var(--accent); border:none; border-radius:14px; color:#000; font-family:'Syne',sans-serif; font-size:.95rem; font-weight:800; cursor:pointer; transition:all .2s; margin-top:4px; }
+.modal-btn:active { transform:scale(0.98); background:var(--accent2); }
+
+/* ── INSTALL BANNER ── */
+#install-banner {
+  position:fixed; bottom:calc(var(--tab-h) + var(--safe-bottom) + 8px);
+  left:12px; right:12px; z-index:50;
+  background:var(--card); border:1px solid var(--accent);
+  border-radius:16px; padding:14px 16px;
+  display:flex; align-items:center; gap:12px;
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+  transform:translateY(20px); opacity:0;
+  transition:all .4s ease;
+  display:none;
+}
+#install-banner.show { transform:translateY(0); opacity:1; }
+.install-text { flex:1; }
+.install-title { font-family:'Syne',sans-serif; font-size:.88rem; font-weight:700; }
+.install-sub { font-size:.72rem; color:var(--muted2); margin-top:2px; }
+.install-btn { background:var(--accent); color:#000; border:none; padding:8px 16px; border-radius:10px; font-weight:700; font-size:.8rem; cursor:pointer; flex-shrink:0; }
+.install-close { background:none; border:none; color:var(--muted); cursor:pointer; font-size:1rem; padding:4px; flex-shrink:0; }
+
+/* ── WHATSAPP SETUP ── */
+.wa-setup-card { margin:12px 16px; padding:16px; background:rgba(37,211,102,.06); border:1px solid rgba(37,211,102,.2); border-radius:14px; }
+.wa-setup-title { display:flex; align-items:center; gap:8px; font-family:'Syne',sans-serif; font-size:.88rem; font-weight:700; color:#4ade80; margin-bottom:12px; }
+.wa-step { display:flex; gap:10px; margin-bottom:10px; font-size:.78rem; color:var(--muted2); line-height:1.5; align-items:flex-start; }
+.wa-step:last-child { margin-bottom:0; }
+.wa-num { width:22px; height:22px; border-radius:50%; background:rgba(37,211,102,.15); border:1px solid rgba(37,211,102,.3); color:#4ade80; font-size:.68rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+
+/* ── TOAST ── */
+.toast { position:fixed; top:calc(var(--nav-h) + var(--safe-top) + 10px); left:50%; transform:translateX(-50%) translateY(-20px); background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:10px 18px; font-size:.82rem; font-weight:600; color:var(--text); z-index:200; opacity:0; transition:all .3s; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); pointer-events:none; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.success { border-color:var(--green); color:var(--green); background:rgba(34,197,94,.1); }
+.toast.error { border-color:var(--red); color:var(--red); }
+
+/* WA Preview message bubble */
+.wa-preview { background:#0b141a; border-radius:12px; overflow:hidden; margin:10px 0; }
+.wa-preview-hdr { background:#075e54; padding:10px 14px; display:flex; align-items:center; gap:10px; }
+.wa-bubble { background:#1f2c34; margin:10px; border-radius:0 10px 10px 10px; padding:10px 13px; font-size:.78rem; line-height:1.6; color:#e9edef; }
+.wa-bubble .wa-time { font-size:.65rem; color:#8696a0; text-align:right; margin-top:4px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-icon">🎯</div>
+  <div class="splash-name">PriceHunter <span>Pro</span></div>
+  <div class="splash-tag">Hunt Smarter. Save Bigger.</div>
+  <div class="splash-loader"><div class="splash-progress"></div></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div style="font-size:1.5rem;">📲</div>
+  <div class="install-text">
+    <div class="install-title">Install PriceHunter Pro</div>
+    <div class="install-sub">Add to home screen for instant access</div>
+  </div>
+  <button class="install-btn" onclick="installApp()">Install</button>
+  <button class="install-close" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOP NAV -->
+  <div class="topnav">
+    <div class="topnav-logo">
+      <div class="logo-icon">🎯</div>
+      PriceHunter <span>Pro</span>
+    </div>
+    <div class="topnav-right">
+      <div class="icon-btn" onclick="openModal()">➕</div>
+      <div class="icon-btn" onclick="switchTab('alerts')">
+        🔔
+        <div class="notif-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- ══ HOME SCREEN ══ -->
+    <div class="screen active" id="screen-home">
+      <div class="home-hero">
+        <div class="hero-greeting">Good evening, Rahul 👋</div>
+        <div class="hero-title">3 deals waiting<br>for <span>your attention</span></div>
+      </div>
+
+      <!-- STATS SCROLL -->
+      <div style="padding:12px 0 0;">
+        <div class="stats-scroll">
+          <div class="stat-chip">
+            <div class="stat-chip-label">Tracked</div>
+            <div class="stat-chip-val">14<span class="a"> items</span></div>
+            <div class="stat-chip-delta">↑ 3 new this week</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip-label">Total Saved</div>
+            <div class="stat-chip-val">₹8,240</div>
+            <div class="stat-chip-delta">↑ ₹1,100 this month</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip-label">AI Deal Score</div>
+            <div class="stat-chip-val">8.4<span class="a">/10</span></div>
+            <div class="stat-chip-delta">Portfolio rating</div>
+          </div>
+          <div class="stat-chip">
+            <div class="stat-chip-label">Active Alerts</div>
+            <div class="stat-chip-val">3<span class="a"> live</span></div>
+            <div class="stat-chip-delta">🔥 1 target hit today!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI BANNER -->
+      <div class="ai-banner" onclick="switchTab('ai')">
+        <div class="ai-banner-icon">🤖</div>
+        <div>
+          <div class="ai-banner-title">AI Advisor has insights!</div>
+          <div class="ai-banner-sub">iPhone 15 Pro may drop 15% in 8 days</div>
+        </div>
+        <div class="ai-banner-arrow">›</div>
+      </div>
+
+      <!-- RECENT ALERTS -->
+      <div class="sec-hdr">
+        <div class="sec-hdr-title">Recent Alerts</div>
+        <div class="sec-hdr-link" onclick="switchTab('alerts')">See all</div>
+      </div>
+      <div class="alert-cards">
+        <div class="alert-card">
+          <div class="alert-card-icon ic-target">🎯</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Samsung 55" 4K TV</div>
+            <div class="alert-card-sub">Target price reached on Amazon!</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹38,999</div>
+            <div class="alert-time">2m ago</div>
+          </div>
+          <div class="alert-unread"></div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-drop">📉</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Nike Air Max 270</div>
+            <div class="alert-card-sub">Price dropped 14% on Myntra</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹7,299</div>
+            <div class="alert-time">1h ago</div>
+          </div>
+          <div class="alert-unread"></div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-drop">📉</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">boAt Airdopes 141</div>
+            <div class="alert-card-sub">Down 22% on Amazon</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹1,099</div>
+            <div class="alert-time">3h ago</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACKED PRODUCTS -->
+      <div class="sec-hdr" style="margin-top:8px;">
+        <div class="sec-hdr-title">Tracked Products</div>
+        <div class="sec-hdr-link" onclick="switchTab('search')">View all</div>
+      </div>
+      <div class="product-cards" id="home-products"></div>
+    </div>
+
+    <!-- ══ SEARCH SCREEN ══ -->
+    <div class="screen" id="screen-search">
+      <div class="search-bar-wrap">
+        <div class="search-bar">
+          <span style="color:var(--muted);">🔍</span>
+          <input type="text" placeholder="Search tracked products..." id="search-input" oninput="filterProducts()">
+        </div>
+      </div>
+      <div class="filter-scroll">
+        <div class="filter-chip active" onclick="setFilter(this,'all')">All</div>
+        <div class="filter-chip" onclick="setFilter(this,'drop')">📉 Dropped</div>
+        <div class="filter-chip" onclick="setFilter(this,'target')">🎯 Target</div>
+        <div class="filter-chip" onclick="setFilter(this,'active')">✅ Active</div>
+        <div class="filter-chip" onclick="setFilter(this,'amazon')">Amazon</div>
+        <div class="filter-chip" onclick="setFilter(this,'flipkart')">Flipkart</div>
+        <div class="filter-chip" onclick="setFilter(this,'myntra')">Myntra</div>
+      </div>
+      <div class="product-cards" id="search-products"></div>
+    </div>
+
+    <!-- ══ AI ADVISOR SCREEN ══ -->
+    <div class="screen" id="screen-ai" style="display:flex;flex-direction:column;height:calc(100vh - var(--nav-h) - var(--tab-h) - var(--safe-top) - var(--safe-bottom));">
+      <div class="ai-header">
+        <div class="ai-header-title">🤖 AI Price Advisor</div>
+        <div class="ai-header-sub">Powered by Claude AI · Ask anything about prices</div>
+      </div>
+      <div class="ai-suggestions">
+        <div class="sug-chip" onclick="askSuggestion(this)">📱 Should I buy iPhone now?</div>
+        <div class="sug-chip" onclick="askSuggestion(this)">📺 Best time for TV deals?</div>
+        <div class="sug-chip" onclick="askSuggestion(this)">💻 Laptop price prediction</div>
+        <div class="sug-chip" onclick="askSuggestion(this)">🎁 Upcoming sale dates?</div>
+        <div class="sug-chip" onclick="askSuggestion(this)">📊 My best deal today?</div>
+      </div>
+      <div class="ai-messages" id="ai-messages"></div>
+      <div class="ai-input-row">
+        <input class="ai-input" id="ai-input" type="text" placeholder="Ask about any product price..." onkeypress="if(event.key==='Enter')sendAI()">
+        <button class="ai-send" id="ai-send-btn" onclick="sendAI()">➤</button>
+      </div>
+    </div>
+
+    <!-- ══ ALERTS SCREEN ══ -->
+    <div class="screen" id="screen-alerts">
+      <div class="sec-hdr" style="padding-top:16px;">
+        <div class="sec-hdr-title">All Alerts</div>
+        <div style="display:flex;align-items:center;gap:6px;padding:3px 10px;background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.2);border-radius:100px;font-size:.7rem;font-weight:600;color:var(--accent);">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.5s infinite;"></div>
+          3 Unread
+        </div>
+      </div>
+      <div class="alert-cards">
+        <div class="alert-card">
+          <div class="alert-card-icon ic-target">🎯</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Samsung 55" 4K Crystal TV</div>
+            <div class="alert-card-sub">Target ₹39,000 reached! Save ₹11,000 · Amazon</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹38,999</div>
+            <div class="alert-time">2m ago</div>
+          </div>
+          <div class="alert-unread"></div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-drop">📉</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Nike Air Max 270</div>
+            <div class="alert-card-sub">Dropped ₹1,200 (14%) · Myntra</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹7,299</div>
+            <div class="alert-time">1h ago</div>
+          </div>
+          <div class="alert-unread"></div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-drop">📉</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">boAt Airdopes 141</div>
+            <div class="alert-card-sub">Down 22% · Amazon.in</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹1,099</div>
+            <div class="alert-time">3h ago</div>
+          </div>
+          <div class="alert-unread"></div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-rise">📈</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Apple MacBook Air M2</div>
+            <div class="alert-card-sub">Price rose ₹3,000 · Flipkart</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹94,900</div>
+            <div class="alert-time">5h ago</div>
+          </div>
+        </div>
+        <div class="alert-card">
+          <div class="alert-card-icon ic-drop">📉</div>
+          <div class="alert-card-body">
+            <div class="alert-card-name">Logitech MX Master 3S</div>
+            <div class="alert-card-sub">Down 18% · Amazon.in</div>
+          </div>
+          <div class="alert-card-right">
+            <div class="alert-price">₹6,495</div>
+            <div class="alert-time">Yesterday</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PROFILE / SETTINGS SCREEN ══ -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-hero">
+        <div class="profile-avatar">RK</div>
+        <div class="profile-name">Rahul Kumar</div>
+        <div class="profile-plan">🎯 Hunter Plan</div>
+      </div>
+
+      <!-- WA SETUP -->
+      <div class="wa-setup-card">
+        <div class="wa-setup-title"><span>💬</span> Setup WhatsApp Alerts (FREE)</div>
+        <div class="wa-step"><div class="wa-num">1</div><div>Save <strong style="color:#4ade80;">+34 644 52 71 83</strong> in your contacts as "CallMeBot"</div></div>
+        <div class="wa-step"><div class="wa-num">2</div><div>Send them: <strong style="color:#4ade80;">I allow callmebot to send me messages</strong></div></div>
+        <div class="wa-step"><div class="wa-num">3</div><div>They reply with your <strong style="color:#4ade80;">API key</strong> — enter it below</div></div>
+        <div class="form-group" style="margin-top:12px;margin-bottom:8px;">
+          <input class="form-input" id="wa-phone" type="tel" placeholder="Your number: e.g. 919876543210" style="margin-bottom:8px;">
+          <input class="form-input" id="wa-key" type="text" placeholder="CallMeBot API key">
+        </div>
+        <button onclick="testWA()" style="width:100%;padding:11px;background:#25d366;border:none;border-radius:12px;color:#000;font-weight:700;font-size:.88rem;cursor:pointer;">💬 Save & Test WhatsApp</button>
+
+        <!-- WA Message Preview -->
+        <div style="margin-top:12px;font-size:.72rem;color:var(--muted2);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;">Message Preview:</div>
+        <div class="wa-preview">
+          <div class="wa-preview-hdr">
+            <div style="width:32px;height:32px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;font-size:1rem;">🎯</div>
+            <div style="margin-left:8px;">
+              <div style="font-size:.82rem;font-weight:600;color:#fff;">PriceHunter Pro</div>
+              <div style="font-size:.68rem;color:#a7f3d0;">online</div>
+            </div>
+          </div>
+          <div class="wa-bubble">
+            🎯 *PriceHunter Pro Alert!*<br><br>
+            📦 *Samsung 55" 4K TV*<br>
+            🏪 Amazon.in<br><br>
+            ~~₹49,999~~ → *₹38,999* ✅<br>
+            💰 Save *₹11,000 (22% OFF)*<br><br>
+            🤖 AI: Buy now — 91% chance price rises tomorrow!<br><br>
+            🛒 Buy: https://amzn.in/xyz
+            <div class="wa-time">Now ✓✓</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Notifications</div>
+        <div class="settings-list">
+          <div class="setting-item">
+            <div class="setting-icon si-orange">🔔</div>
+            <div class="setting-text">
+              <div class="setting-name">Price Drop Alerts</div>
+              <div class="setting-sub">Any price decrease</div>
+            </div>
+            <div class="toggle" onclick="toggleSwitch(this)"></div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon si-green">🎯</div>
+            <div class="setting-text">
+              <div class="setting-name">Target Price Alerts</div>
+              <div class="setting-sub">When target is reached</div>
+            </div>
+            <div class="toggle" onclick="toggleSwitch(this)"></div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon si-blue">🤖</div>
+            <div class="setting-text">
+              <div class="setting-name">AI Predictions</div>
+              <div class="setting-sub">Drop imminent alerts</div>
+            </div>
+            <div class="toggle" onclick="toggleSwitch(this)"></div>
+          </div>
+        </div>
+
+        <div class="settings-label">Account</div>
+        <div class="settings-list">
+          <div class="setting-item">
+            <div class="setting-icon si-orange">📧</div>
+            <div class="setting-text">
+              <div class="setting-name">Email Alerts</div>
+              <div class="setting-sub">rahul.kumar@gmail.com</div>
+            </div>
+            <div class="setting-arrow">›</div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon si-purple">🎯</div>
+            <div class="setting-text">
+              <div class="setting-name">Upgrade to Pro</div>
+              <div class="setting-sub">2-min checks · API access</div>
+            </div>
+            <div class="setting-arrow">›</div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon si-blue">📊</div>
+            <div class="setting-text">
+              <div class="setting-name">Price Check Interval</div>
+              <div class="setting-sub">Every 30 minutes</div>
+            </div>
+            <div class="setting-arrow">›</div>
+          </div>
+        </div>
+
+        <div class="settings-label">App</div>
+        <div class="settings-list">
+          <div class="setting-item" onclick="installApp()">
+            <div class="setting-icon si-green">📲</div>
+            <div class="setting-text">
+              <div class="setting-name">Install as App</div>
+              <div class="setting-sub">Add to home screen</div>
+            </div>
+            <div class="setting-arrow">›</div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-icon si-blue">ℹ️</div>
+            <div class="setting-text">
+              <div class="setting-name">Version</div>
+              <div class="setting-sub">PriceHunter Pro v1.0.0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- BOTTOM TAB BAR -->
+  <div class="tabbar">
+    <div class="tab-item active" id="tab-home" onclick="switchTab('home')">
+      <div class="tab-icon">🏠</div>
+      <span>Home</span>
+    </div>
+    <div class="tab-item" id="tab-search" onclick="switchTab('search')">
+      <div class="tab-icon">🔍</div>
+      <span>Search</span>
+    </div>
+    <div class="tab-item" id="tab-ai" onclick="switchTab('ai')">
+      <div class="tab-icon">🤖</div>
+      <span>AI</span>
+    </div>
+    <div class="tab-item" id="tab-alerts" onclick="switchTab('alerts')">
+      <div class="tab-icon" style="position:relative;">
+        🔔
+        <div class="tab-badge">3</div>
+      </div>
+      <span>Alerts</span>
+    </div>
+    <div class="tab-item" id="tab-profile" onclick="switchTab('profile')">
+      <div class="tab-icon">👤</div>
+      <span>Profile</span>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PRODUCT MODAL -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <div class="modal-title">➕ Track New Product</div>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Product URL or Name</label>
+        <input class="form-input" id="m-url" type="text" placeholder="Paste Amazon/Flipkart URL or name...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notify Me Via</label>
+        <div class="notif-row">
+          <div class="notif-opt sel-email" id="no-email" onclick="setNotif('email')">📧 Email</div>
+          <div class="notif-opt" id="no-wa" onclick="setNotif('wa')">💬 WhatsApp</div>
+          <div class="notif-opt" id="no-both" onclick="setNotif('both')">🔥 Both</div>
+        </div>
+      </div>
+      <div class="form-group" id="mg-email">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" id="m-email" type="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group" id="mg-wa" style="display:none;">
+        <label class="form-label">WhatsApp Number</label>
+        <input class="form-input" id="m-wa" type="tel" placeholder="e.g. 919876543210">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alert When</label>
+        <select class="form-select" id="m-type" onchange="document.getElementById('mg-target').style.display=this.value==='target'?'':'none'">
+          <option value="any">Any price drop</option>
+          <option value="target">Target price reached</option>
+          <option value="10">Drops by 10%+</option>
+          <option value="20">Drops by 20%+</option>
+        </select>
+      </div>
+      <div class="form-group" id="mg-target" style="display:none;">
+        <label class="form-label">Target Price (₹)</label>
+        <input class="form-input" id="m-target" type="number" placeholder="e.g. 25000">
+      </div>
+      <div style="padding:11px 13px;background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.15);border-radius:10px;font-size:.78rem;color:var(--muted2);margin-bottom:14px;">
+        🤖 <strong style="color:var(--accent);">AI Tip:</strong> AI will analyze price history and predict the best time to buy instantly.
+      </div>
+      <button class="modal-btn" onclick="addProduct()">🎯 Start Tracking</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SERVICE WORKER ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(console.error);
+}
+
+// ── PRODUCTS DATA ─────────────────────────────────────────────────────────────
+const PRODUCTS = [
+  {e:'📱',n:'iPhone 15 Pro 256GB',s:'Amazon',p:'₹1,19,900',t:'₹1,09,000',c:'-2.1%',d:'down',sc:87,st:'active'},
+  {e:'📺',n:'Samsung 55" 4K TV',s:'Amazon',p:'₹38,999',t:'₹39,000',c:'-22%',d:'down',sc:94,st:'alert'},
+  {e:'👟',n:'Nike Air Max 270',s:'Myntra',p:'₹7,299',t:'₹6,500',c:'-14%',d:'down',sc:72,st:'active'},
+  {e:'🎧',n:'Sony WH-1000XM5',s:'Flipkart',p:'₹24,990',t:'₹22,000',c:'+3%',d:'up',sc:61,st:'active'},
+  {e:'💻',n:'MacBook Air M2',s:'Flipkart',p:'₹94,900',t:'₹89,000',c:'+2%',d:'up',sc:55,st:'paused'},
+  {e:'🖱️',n:'Logitech MX Master 3S',s:'Amazon',p:'₹6,495',t:'₹5,500',c:'-18%',d:'down',sc:80,st:'active'},
+  {e:'⌚',n:'Apple Watch Series 9',s:'Croma',p:'₹41,900',t:'₹38,000',c:'0%',d:'same',sc:66,st:'active'},
+];
+
+function renderProducts(containerId, list) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  c.innerHTML = (list || PRODUCTS).map(p => `
+    <div class="product-card">
+      <div class="product-emoji">${p.e}</div>
+      <div class="product-info">
+        <div class="product-name">${p.n}</div>
+        <div class="product-site">${p.s}</div>
+        <div class="ai-pill">
+          <div class="ai-pill-bar"><div class="ai-pill-fill ${p.sc>=80?'ap-h':p.sc>=60?'ap-m':'ap-l'}" style="width:${p.sc}%"></div></div>
+          <span class="ai-pill-num">AI: ${p.sc}</span>
+        </div>
+      </div>
+      <div class="product-prices">
+        <div class="product-current">${p.p}</div>
+        <div class="product-change ch-${p.d}">${p.d==='down'?'▼':p.d==='up'?'▲':'—'} ${p.c}</div>
+      </div>
+    </div>`).join('');
+}
+
+renderProducts('home-products', PRODUCTS.slice(0,4));
+renderProducts('search-products');
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  ['home','search','ai','alerts','profile'].forEach(t => {
+    document.getElementById('screen-'+t)?.classList.remove('active');
+    document.getElementById('tab-'+t)?.classList.remove('active');
+  });
+  document.getElementById('screen-'+name)?.classList.add('active');
+  document.getElementById('tab-'+name)?.classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+  if (name === 'ai' && !aiInited) initAI();
+}
+
+// ── SEARCH / FILTER ───────────────────────────────────────────────────────────
+let currentFilter = 'all';
+function setFilter(el, filter) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = filter;
+  filterProducts();
+}
+function filterProducts() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  let list = PRODUCTS.filter(p => {
+    const matchQ = !q || p.n.toLowerCase().includes(q) || p.s.toLowerCase().includes(q);
+    const matchF = currentFilter === 'all' ||
+      (currentFilter === 'drop' && p.d === 'down') ||
+      (currentFilter === 'target' && p.st === 'alert') ||
+      (currentFilter === 'active' && p.st === 'active') ||
+      p.s.toLowerCase().includes(currentFilter);
+    return matchQ && matchF;
+  });
+  renderProducts('search-products', list);
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+let notifMode = 'email';
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+  // Load saved email/wa
+  const em = localStorage.getItem('ph_email');
+  const wa = localStorage.getItem('ph_wa_phone');
+  if (em) document.getElementById('m-email').value = em;
+  if (wa) document.getElementById('m-wa').value = wa;
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function setNotif(mode) {
+  notifMode = mode;
+  ['email','wa','both'].forEach(m => {
+    document.getElementById('no-'+m).className = 'notif-opt' + (m===mode ? (m==='email'?' sel-email':m==='wa'?' sel-wa':' sel-both') : '');
+  });
+  document.getElementById('mg-email').style.display = mode==='wa' ? 'none' : '';
+  document.getElementById('mg-wa').style.display = mode==='email' ? 'none' : '';
+}
+function addProduct() {
+  const url = document.getElementById('m-url').value.trim();
+  const email = document.getElementById('m-email').value.trim();
+  const wa = document.getElementById('m-wa').value.trim();
+  if (!url) { showToast('⚠️ Enter a product URL or name', 'error'); return; }
+  if (notifMode !== 'wa' && (!email || !email.includes('@'))) { showToast('⚠️ Enter a valid email', 'error'); return; }
+  if (notifMode !== 'email' && !wa) { showToast('⚠️ Enter WhatsApp number', 'error'); return; }
+  if (email) localStorage.setItem('ph_email', email);
+  if (wa) localStorage.setItem('ph_wa_phone', wa);
+  closeModal();
+  // Send WA confirmation
+  if (notifMode !== 'email') {
+    const key = localStorage.getItem('ph_wa_key');
+    if (key) sendWAMessage(wa || localStorage.getItem('ph_wa_phone'), key, `🎯 *PriceHunter Pro*\n\n✅ Tracking started!\n📦 ${url}\n\nYou'll get WhatsApp alerts when price drops!`);
+  }
+  showToast('✅ Tracking started! Alerts set up.', 'success');
+}
+
+// ── AI ADVISOR ─────────────────────────────────────────────────────────────────
+let aiInited = false;
+const aiHistory = [];
+const SYS = `You are an AI Price Advisor for PriceHunter Pro mobile app for Indian e-commerce. The user has 14 tracked products: iPhone 15 Pro (₹1,19,900→target ₹1,09,000), Samsung 55" TV (₹38,999 TARGET HIT!), Nike Air Max (₹7,299), Sony WH-1000XM5 (₹24,990), MacBook Air M2 (₹94,900), Logitech MX Master (₹6,495), Apple Watch S9 (₹41,900). Be very concise (2-3 sentences max). Give deal scores, drop probability, best time to buy. Use ₹ for prices. Be helpful and friendly.`;
+
+function initAI() {
+  aiInited = true;
+  appendAIMsg('ai', `Hi! 👋 I've analyzed your 14 tracked products.<div class="insight-chip">✅ iPhone 15 Pro: 87% drop chance in 8 days</div><div class="insight-chip" style="background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.2);color:var(--accent);margin-top:6px;">🎯 Samsung TV target hit — buy now!</div>`);
+}
+
+function appendAIMsg(role, text) {
+  const box = document.getElementById('ai-messages');
+  const d = document.createElement('div');
+  d.className = 'ai-msg' + (role==='user'?' user':'');
+  d.innerHTML = role === 'user'
+    ? `<div class="ai-av" style="background:rgba(59,130,246,.2);border-color:rgba(59,130,246,.3);">👤</div><div class="ai-bubble">${text}</div>`
+    : `<div class="ai-av">🤖</div><div class="ai-bubble">${text}</div>`;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+function askSuggestion(el) {
+  const txt = el.textContent.replace(/^[^\s]+\s/, '');
+  document.getElementById('ai-input').value = txt;
+  sendAI();
+}
+
+async function sendAI() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  document.getElementById('ai-send-btn').disabled = true;
+  aiHistory.push({ role:'user', content:msg });
+  appendAIMsg('user', msg);
+  // Typing indicator
+  const box = document.getElementById('ai-messages');
+  const typing = document.createElement('div');
+  typing.className = 'ai-msg'; typing.id = 'typing';
+  typing.innerHTML = `<div class="ai-av">🤖</div><div class="ai-bubble"><span class="typing-dots"><span>•</span><span>•</span><span>•</span></span></div>`;
+  box.appendChild(typing); box.scrollTop = box.scrollHeight;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, system:SYS, messages:aiHistory })
+    });
+    const data = await res.json();
+    document.getElementById('typing')?.remove();
+    const reply = data?.content?.[0]?.text || 'Sorry, try again.';
+    aiHistory.push({ role:'assistant', content:reply });
+    appendAIMsg('ai', reply.replace(/\n/g,'<br>'));
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    appendAIMsg('ai', '⚠️ Connection error. Check internet and try again.');
+  }
+  document.getElementById('ai-send-btn').disabled = false;
+}
+
+// ── WHATSAPP ──────────────────────────────────────────────────────────────────
+async function sendWAMessage(phone, key, msg) {
+  const url = `https://api.callmebot.com/whatsapp.php?phone=${phone}&text=${encodeURIComponent(msg)}&apikey=${key}`;
+  try { await fetch(url, { mode:'no-cors' }); } catch(e) {}
+}
+
+async function testWA() {
+  const phone = document.getElementById('wa-phone').value.trim();
+  const key = document.getElementById('wa-key').value.trim();
+  if (!phone || !key) { showToast('⚠️ Enter number and API key first', 'error'); return; }
+  localStorage.setItem('ph_wa_phone', phone);
+  localStorage.setItem('ph_wa_key', key);
+  await sendWAMessage(phone, key, `🎯 *PriceHunter Pro Test!*\n\n✅ WhatsApp alerts are working!\n\nYou will receive messages like:\n📉 Price dropped to ₹38,999\n💰 Save ₹11,000 (22% OFF)\n\n— PriceHunter Pro`);
+  showToast('✅ WhatsApp test sent! Check your messages.', 'success');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ── TOGGLE SWITCHES ───────────────────────────────────────────────────────────
+function toggleSwitch(el) { el.classList.toggle('off'); }
+
+// ── PWA INSTALL ───────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  banner.style.display = 'flex';
+  setTimeout(() => banner.classList.add('show'), 100);
+});
+
+async function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') showToast('🎉 App installed!', 'success');
+    deferredPrompt = null;
+    dismissInstall();
+  } else {
+    showToast('📲 Open in Chrome → Menu → Add to Home Screen', '');
+  }
+}
+
+function dismissInstall() {
+  const b = document.getElementById('install-banner');
+  b.classList.remove('show');
+  setTimeout(() => b.style.display = 'none', 400);
+}
+
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+    setTimeout(() => document.getElementById('splash').style.display = 'none', 500);
+    // Load saved settings
+    const wa = localStorage.getItem('ph_wa_phone');
+    if (wa) { document.getElementById('wa-phone').value = wa; }
+    const key = localStorage.getItem('ph_wa_key');
+    if (key) { document.getElementById('wa-key').value = key; }
+    const email = localStorage.getItem('ph_email');
+    if (email) { document.getElementById('m-email').value = email; }
+  }, 2000);
+});
+</script>
+</body>
+</html>
